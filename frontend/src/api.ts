@@ -1,6 +1,6 @@
 export type FileInfo = { path: string; chars: number; text: string | null }
 export type Example = { id: string; title: string | null; task: string; look: string | null; files: FileInfo[]; skipped?: string[] }
-export type Config = { provider: string; model: string; missing: 'api_key' | 'base_url' | 'model' | null; destination: string; max_requests: number }
+export type Config = { provider: string; model: string; models: string[]; missing: 'api_key' | 'base_url' | 'model' | null; destination: string; max_requests: number }
 
 export type PartKind = 'task' | 'system' | 'tools' | 'result' | 'history' | 'context' | 'attachment'
 export type Part = {
@@ -14,7 +14,7 @@ export type Part = {
   names: string[] | null
 }
 export type Call = { id: string; name: string; input: unknown }
-export type ValueType = 'secret' | 'email' | 'resident' | 'card' | 'phone' | 'money' | 'name'
+export type ValueType = 'secret' | 'email' | 'resident' | 'card' | 'phone' | 'money' | 'name' | 'account' | 'private'
 export type Ledger = {
   typed_chars: number
   total_chars: number
@@ -46,7 +46,14 @@ async function json<T>(url: string): Promise<T> {
 export const getConfig = () => json<Config>('/api/config')
 export const getExamples = (lang: string) => json<Example[]>(`/api/examples?lang=${lang}`)
 
-export async function startRun(body: { source: string; lang: string; mode: Mode; task: string }, onEvent: (e: RunEvent) => void, signal: AbortSignal) {
+async function change(method: 'PUT' | 'DELETE', name: string, query = '', body?: File) {
+  const res = await fetch(`/api/files/${name.split('/').map(encodeURIComponent).join('/')}${query}`, { method, body })
+  if (!res.ok) throw new Error((await res.json().catch(() => null))?.detail ?? `HTTP ${res.status}`)
+}
+export const uploadFile = (file: File, replace: boolean) => change('PUT', file.name, replace ? '?replace=true' : '', file)
+export const deleteFile = (name: string) => change('DELETE', name)
+
+export async function startRun(body: { source: string; lang: string; mode: Mode; task: string; model: string }, onEvent: (e: RunEvent) => void, signal: AbortSignal) {
   const res = await fetch('/api/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal })
   if (!res.ok || !res.body) throw new Error((await res.json().catch(() => null))?.detail ?? `HTTP ${res.status}`)
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()

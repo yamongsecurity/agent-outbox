@@ -3,27 +3,38 @@
 from __future__ import annotations
 
 import json
+import os
+import tempfile
 import unicodedata
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 MAX_FILES = 40
 MAX_FILE_BYTES = 500_000
 MY_FILES = "my-files"
+IGNORED = (".gitkeep", ".DS_Store")
+
+
+class Refused(Exception):
+    """A change to `my-files` that was not made; the message is a code the page has words for."""
+
+
+def _walk(root: Path) -> Iterator[tuple[str, Path]]:
+    """(name, path) of every file. Symbolic links are never followed: they could lead out of the folder."""
+    for path in sorted(root.rglob("*")) if root.is_dir() else ():
+        rel = path.relative_to(root)
+        if path.is_symlink() or not path.is_file() or rel.name in IGNORED or rel.parts[0] == ".git":
+            continue
+        # macOS hands out decomposed Hangul; the model would write the composed form and miss the file.
+        yield unicodedata.normalize("NFC", rel.as_posix()), path
 
 
 def read_folder(root: Path) -> tuple[dict[str, bytes], list[str]]:
-    """(files, skipped). Symbolic links are never followed: they could lead out of the folder."""
+    """(files, skipped)."""
     files: dict[str, bytes] = {}
     skipped: list[str] = []
-    if not root.is_dir():
-        return files, skipped
-    for path in sorted(root.rglob("*")):
-        rel = path.relative_to(root)
-        if path.is_symlink() or not path.is_file() or rel.name in (".gitkeep", ".DS_Store") or rel.parts[0] == ".git":
-            continue
-        # macOS hands out decomposed Hangul; the model would write the composed form and miss the file.
-        name = unicodedata.normalize("NFC", rel.as_posix())
+    for name, path in _walk(root):
         try:
             if len(files) >= MAX_FILES or path.stat().st_size > MAX_FILE_BYTES:
                 skipped.append(name)
@@ -60,6 +71,46 @@ class Library:
             raise KeyError(source)
         meta = json.loads((folder / "sample.json").read_text("utf-8"))[lang]
         return read_folder(folder / lang)[0], meta.get("watch", [])
+
+    def save(self, name: str, data: bytes, replace: bool = False) -> None:
+        """Put a file in `my-files`. An existing file is somebody's original, so it is only replaced when told to."""
+        name = unicodedata.normalize("NFC", name)
+        if (not name.strip() or name in (".", "..", ".git", *IGNORED) or len(name.encode()) > 200
+                or any(c in '/\\' or not c.isprintable() for c in name)):
+            raise Refused("bad_name")
+        if len(data) > MAX_FILE_BYTES:
+            raise Refused("too_large")
+        there = dict(_walk(self.my_files))
+        target = there.get(name, self.my_files / name)
+        if os.path.lexists(target):
+            if not target.is_file() or target.is_symlink():
+                raise Refused("bad_name")
+            if not replace:
+                raise Refused("exists")
+        elif len(there) >= MAX_FILES:
+            raise Refused("too_many")
+        try:
+            # Written next to the target and moved into place, so a run never starts from half a file.
+            fd, part = tempfile.mkstemp(prefix=".upload-", dir=self.my_files)
+            try:
+                with os.fdopen(fd, "wb") as f:
+                    f.write(data)
+                os.chmod(part, 0o644)
+                os.replace(part, target)
+            except BaseException:
+                os.unlink(part)
+                raise
+        except OSError:
+            raise Refused("not_writable") from None
+
+    def delete(self, name: str) -> None:
+        path = dict(_walk(self.my_files)).get(unicodedata.normalize("NFC", name))
+        if path is None:
+            raise Refused("not_found")
+        try:
+            path.unlink()
+        except OSError:
+            raise Refused("not_writable") from None
 
 
 def _show(files: dict[str, bytes]) -> list[dict[str, Any]]:
