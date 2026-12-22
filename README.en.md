@@ -54,7 +54,7 @@ docker compose -f docker-compose.yml -f docker-compose.fake.yml up --build
 
 All names, numbers and keys in them are made up.
 
-For your own files, put them in the `my-files` folder, reload the page and pick "Use my own files". The agent works on copies, so the originals stay as they are. **Whatever the agent reads is really sent to the AI company.** Only add files you may share.
+For your own files, pick "Use my own files" and upload them on the page. They are saved in the `my-files` folder; you can also put files there yourself and reload. Up to 500 KB each, 40 files in all. The agent works on copies, so the originals stay as they are. **Whatever the agent reads is really sent to the AI company.** Only add files you may share.
 
 ## Why what you see is all there is
 

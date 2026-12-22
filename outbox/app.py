@@ -9,9 +9,11 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import socket
 import time
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Annotated, Literal
 from urllib.parse import urlparse
 
@@ -23,10 +25,11 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, StringConstraints
 
 from . import config
-from .library import Library
+from .library import MAX_FILE_BYTES, Library, Refused
 from .runs import PATHS, Run, Runs
 
 MAX_BODY = 40 * 1024 * 1024
+REFUSED = {"exists": 409, "too_many": 409, "too_large": 413, "not_found": 404, "not_writable": 500}
 
 
 class RunIn(BaseModel):
@@ -75,6 +78,7 @@ def build(settings: config.Settings, client: httpx.AsyncClient | None = None) ->
         if "*" not in settings.allowed_hosts and host.lower() not in settings.allowed_hosts:
             return JSONResponse({"detail": "host_not_allowed", "host": host}, 403)
         # A JSON content type cannot be sent across origins without a preflight, which is never granted here.
+        # The same goes for PUT and DELETE, whatever they carry.
         if request.method == "POST" and not request.headers.get("content-type", "").startswith("application/json"):
             return JSONResponse({"detail": "json_only"}, 415)
         # The agent shares a network with this server. It gets the gateway, not the page.
@@ -100,6 +104,26 @@ def build(settings: config.Settings, client: httpx.AsyncClient | None = None) ->
     @page.get("/api/examples")
     async def examples(lang: Literal["ko", "en"] = "ko"):
         return library.listing(lang)
+
+    @page.put("/api/files/{name:path}", status_code=204)
+    async def upload(name: str, request: Request, replace: bool = False):
+        """Save the request body as a file in `my-files`."""
+        data = bytearray()
+        async for chunk in request.stream():
+            data += chunk
+            if len(data) > MAX_FILE_BYTES:
+                raise HTTPException(413, "too_large")
+        try:
+            library.save(name, bytes(data), replace)
+        except Refused as e:
+            raise HTTPException(REFUSED.get(str(e), 400), str(e)) from None
+
+    @page.delete("/api/files/{name:path}", status_code=204)
+    async def remove(name: str):
+        try:
+            library.delete(name)
+        except Refused as e:
+            raise HTTPException(REFUSED.get(str(e), 400), str(e)) from None
 
     @page.post("/api/run")
     async def start(body: RunIn):
@@ -159,8 +183,18 @@ def build(settings: config.Settings, client: httpx.AsyncClient | None = None) ->
     return page, gateway
 
 
+def become_owner_of(folder: Path) -> None:
+    """Started as root, go on as whoever owns `folder`: uploads can be written and belong to that person."""
+    if os.getuid() == 0 and folder.is_dir() and (owner := folder.stat()).st_uid:
+        os.setgroups([])
+        os.setgid(owner.st_gid)
+        os.setuid(owner.st_uid)
+
+
 async def serve() -> None:
-    page, gateway = build(config.load())
+    settings = config.load()
+    become_owner_of(settings.my_files_dir)
+    page, gateway = build(settings)
     servers = [uvicorn.Server(uvicorn.Config(app, host="0.0.0.0", port=port, log_level="warning", access_log=False,
                                              timeout_graceful_shutdown=2, server_header=False))
                for app, port in ((page, 8080), (gateway, 8081))]

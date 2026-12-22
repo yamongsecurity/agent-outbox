@@ -1,10 +1,11 @@
-import { useEffect, useReducer, useRef, useState } from 'react'
-import { getConfig, getExamples, startRun, type Config, type Example, type FileInfo, type Mode } from './api'
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
+import { getConfig, getExamples, startRun, type Config, type Example, type Mode } from './api'
+import { Files, MyFiles } from './Files'
 import { useI18n, type Key } from './i18n'
 import { Outbox } from './Outbox'
 import { idle, reduce, type Action, type Run } from './run'
 import { Timeline } from './Timeline'
-import { Button, Chevron, Exact, Notice, PageTitle } from './ui'
+import { Button, Notice, PageTitle } from './ui'
 
 const MY_FILES = 'my-files'
 type Runs = Record<Mode, Run>
@@ -26,14 +27,19 @@ export function RunPage() {
     getConfig().then(setConfig).catch((e: Error) => setLoadError(e.message))
     return () => abort.current?.abort()
   }, [])
+  const loadExamples = useCallback(
+    () =>
+      getExamples(lang)
+        .then((rows) => {
+          setExamples(rows)
+          setSource((s) => s || rows[0].id)
+        })
+        .catch((e: Error) => setLoadError(e.message)),
+    [lang],
+  )
   useEffect(() => {
-    getExamples(lang)
-      .then((rows) => {
-        setExamples(rows)
-        setSource((s) => s || rows[0].id)
-      })
-      .catch((e: Error) => setLoadError(e.message))
-  }, [lang])
+    void loadExamples()
+  }, [loadExamples])
 
   const example = examples.find((e) => e.id === source)
   const draftKey = `${lang}:${source}`
@@ -142,7 +148,11 @@ export function RunPage() {
                 </p>
               ) : null}
             </div>
-            {example ? <Files key={`${lang}:${example.id}`} example={example} /> : null}
+            {example?.id === MY_FILES ? (
+              <MyFiles example={example} disabled={running} onChange={loadExamples} />
+            ) : example ? (
+              <Files key={`${lang}:${example.id}`} example={example} />
+            ) : null}
           </div>
         </form>
 
@@ -184,43 +194,5 @@ export function RunPage() {
         </div>
       </div>
     </>
-  )
-}
-
-function Files({ example }: { example: Example }) {
-  const { t } = useI18n()
-  const mine = example.id === MY_FILES
-  return (
-    <div className="min-w-0">
-      <p className="mb-2 text-sm font-semibold">{t('setup.files')}</p>
-      {example.files.length ? (
-        <ul className="divide-y divide-rule-soft rounded-md shadow-[inset_0_0_0_1px_var(--color-rule)]">
-          {example.files.map((f) => (
-            <FileRow key={f.path} file={f} />
-          ))}
-        </ul>
-      ) : (
-        <p className="text-sm text-ink-2">{t('setup.mine.empty')}</p>
-      )}
-      {example.skipped?.length ? <p className="mt-2 text-xs text-caution">{t('setup.mine.skipped', { files: example.skipped.join(', ') })}</p> : null}
-      <p className="mt-3 text-sm text-ink-2">{mine ? t('setup.mine.look') : example.look}</p>
-    </div>
-  )
-}
-
-function FileRow({ file }: { file: FileInfo }) {
-  const { t } = useI18n()
-  const [open, setOpen] = useState(false)
-  return (
-    <li>
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-well/60">
-        <span className="min-w-0 flex-1 truncate font-mono text-xs" translate="no">
-          {file.path}
-        </span>
-        <span className="num shrink-0 text-2xs text-ink-3">{t('send.chars', { n: file.chars })}</span>
-        <Chevron open={open} />
-      </button>
-      {open ? <Exact className="mx-2 mb-2 !max-h-56">{file.text ?? t('setup.binary')}</Exact> : null}
-    </li>
   )
 }

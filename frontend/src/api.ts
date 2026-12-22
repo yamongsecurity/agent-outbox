@@ -46,6 +46,13 @@ async function json<T>(url: string): Promise<T> {
 export const getConfig = () => json<Config>('/api/config')
 export const getExamples = (lang: string) => json<Example[]>(`/api/examples?lang=${lang}`)
 
+async function change(method: 'PUT' | 'DELETE', name: string, query = '', body?: File) {
+  const res = await fetch(`/api/files/${name.split('/').map(encodeURIComponent).join('/')}${query}`, { method, body })
+  if (!res.ok) throw new Error((await res.json().catch(() => null))?.detail ?? `HTTP ${res.status}`)
+}
+export const uploadFile = (file: File, replace: boolean) => change('PUT', file.name, replace ? '?replace=true' : '', file)
+export const deleteFile = (name: string) => change('DELETE', name)
+
 export async function startRun(body: { source: string; lang: string; mode: Mode; task: string }, onEvent: (e: RunEvent) => void, signal: AbortSignal) {
   const res = await fetch('/api/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal })
   if (!res.ok || !res.body) throw new Error((await res.json().catch(() => null))?.detail ?? `HTTP ${res.status}`)
