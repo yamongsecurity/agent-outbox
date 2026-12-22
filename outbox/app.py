@@ -13,6 +13,7 @@ import os
 import socket
 import time
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from pathlib import Path
 from typing import Annotated, Literal
 from urllib.parse import urlparse
@@ -36,6 +37,7 @@ class RunIn(BaseModel):
     source: str
     lang: Literal["ko", "en"] = "ko"
     mode: Literal["agent", "chat"] = "agent"
+    model: str | None = None  # one of Settings.models; the default when left out
     task: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=8000)]
 
 
@@ -98,7 +100,7 @@ def build(settings: config.Settings, client: httpx.AsyncClient | None = None) ->
 
     @page.get("/api/config")
     async def get_config():
-        return {"provider": settings.provider, "model": settings.model, "missing": settings.missing,
+        return {"provider": settings.provider, "model": settings.model, "models": settings.models, "missing": settings.missing,
                 "destination": urlparse(settings.base_url).netloc, "max_requests": settings.max_requests}
 
     @page.get("/api/examples")
@@ -129,6 +131,9 @@ def build(settings: config.Settings, client: httpx.AsyncClient | None = None) ->
     async def start(body: RunIn):
         if settings.missing:
             raise HTTPException(409, f"missing_{settings.missing}")
+        model = body.model or settings.model
+        if model not in settings.models:
+            raise HTTPException(400, "unknown_model")
         for _ in range(30):  # a run that was just stopped needs a moment to clean up
             if not runs.busy.locked():
                 break
@@ -139,7 +144,7 @@ def build(settings: config.Settings, client: httpx.AsyncClient | None = None) ->
             files, watch = library.open(body.source, body.lang)
         except KeyError:
             raise HTTPException(404, "unknown_source") from None
-        run = Run(task=body.task, mode=body.mode, files=files, watch=watch, settings=settings)
+        run = Run(task=body.task, mode=body.mode, files=files, watch=watch, settings=replace(settings, model=model))
         runs.add(run)
 
         async def lines():

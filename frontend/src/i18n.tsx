@@ -5,6 +5,10 @@ export type Lang = 'ko' | 'en'
 const ko = {
   'nav.run': '직접 해 보기',
   'nav.guide': '에이전트란?',
+  'model.label': '바깥 모델',
+  'model.default': '(기본)',
+  'model.locked': '실행이 끝난 뒤에 바꿀 수 있습니다.',
+  'err.unknown_model': '고를 수 없는 모델입니다. 화면을 새로고침해 주세요.',
   'nav.skip': '본문으로 건너뛰기',
   'nav.label': '주 메뉴',
 
@@ -188,6 +192,10 @@ export type Key = keyof typeof ko
 const en: Record<Key, string> = {
   'nav.run': 'Try it',
   'nav.guide': 'What is an agent?',
+  'model.label': 'Outside model',
+  'model.default': '(default)',
+  'model.locked': 'You can change this once the run is over.',
+  'err.unknown_model': 'This model is not on offer. Reload the page.',
   'nav.skip': 'Skip to content',
   'nav.label': 'Main menu',
 

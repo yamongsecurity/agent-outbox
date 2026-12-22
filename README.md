@@ -14,7 +14,7 @@
 
 ![실행 화면](docs/screenshot-ko.png)
 
-> Claude Opus 5.6으로 돌린 화면입니다. 같은 일을 다시 맡겨도 여는 파일은 달라질 수 있습니다.
+> Claude Sonnet 5.6으로 돌린 화면입니다. 같은 일을 다시 맡겨도 여는 파일은 달라질 수 있습니다.
 
 ## 시작하기
 
@@ -39,9 +39,11 @@ docker compose -f docker-compose.yml -f docker-compose.fake.yml up --build
 
 | 쓰는 곳 | `.env`에 적을 것 |
 |---|---|
-| Anthropic | `ANTHROPIC_API_KEY` (기본 모델 `claude-opus-5-6`, `OUTBOX_MODEL`로 변경) |
+| Anthropic | `ANTHROPIC_API_KEY` (처음 모델은 `claude-sonnet-5-6`, 화면 위에서 Opus·Haiku로 변경) |
 | OpenAI | `OPENAI_API_KEY`, `OUTBOX_MODEL` |
 | OpenRouter, Ollama, vLLM 등 OpenAI 호환 서버 | `LLM_BASE_URL`, `OUTBOX_MODEL`, 필요하면 `LLM_API_KEY` |
+
+화면에서 고를 수 있는 모델은 `OUTBOX_MODELS`에 쉼표로 구분해 적습니다. 목록에 없는 모델로는 실행되지 않습니다.
 
 ## 들어 있는 예시
 

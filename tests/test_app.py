@@ -183,3 +183,26 @@ async def test_upload_limits(tmp_path):
         assert (await c.put("/api/files/one-more.txt", content=b"x")).json()["detail"] == "too_many"
     async with w.browser(host="evil.example") as c:
         assert (await c.put("/api/files/a.txt", content=b"x")).status_code == 403
+
+
+async def test_only_the_offered_models_can_be_used(tmp_path):
+    w = World(tmp_path, choices=("a", "b"))
+    async with w.browser() as c:
+        assert (await c.get("/api/config")).json()["models"] == ["m", "a", "b"]
+        ask = {"source": "my-files", "task": "x", "mode": "chat"}
+        await c.post("/api/run", json=ask)
+        await c.post("/api/run", json={**ask, "model": "b"})
+        assert (await c.post("/api/run", json={**ask, "model": "other"})).json()["detail"] == "unknown_model"
+        await c.post("/api/run", json={**ask, "mode": "agent", "model": "a"})
+    assert [json.loads(r.content)["model"] for r in w.seen] == ["m", "b"] and w.job["model"] == "a"
+
+
+async def test_the_default_model_comes_from_the_list(monkeypatch):
+    for name in ("OUTBOX_MODEL", "OUTBOX_MODELS", "OUTBOX_PROVIDER", "LLM_BASE_URL", "OPENAI_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    s = config.load()
+    assert s.model == "claude-sonnet-5-6" and s.model in s.models
+    monkeypatch.setenv("OUTBOX_MODELS", "x, y")
+    assert (config.load().model, config.load().models) == ("x", ("x", "y"))
+    monkeypatch.setenv("OUTBOX_MODEL", "z")
+    assert config.load().models == ("z", "x", "y")

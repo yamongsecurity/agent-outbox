@@ -14,7 +14,7 @@ Type one line, "turn my meeting notes into an email", and the agent opens your f
 
 ![A run](docs/screenshot-en.png)
 
-> A run with Claude Opus 5.6. The same task may open different files the next time.
+> A run with Claude Sonnet 5.6. The same task may open different files the next time.
 
 ## Start
 
@@ -39,9 +39,11 @@ docker compose -f docker-compose.yml -f docker-compose.fake.yml up --build
 
 | Where | What goes in `.env` |
 |---|---|
-| Anthropic | `ANTHROPIC_API_KEY` (default model `claude-opus-5-6`, change it with `OUTBOX_MODEL`) |
+| Anthropic | `ANTHROPIC_API_KEY` (starts with `claude-sonnet-5-6`; switch to Opus or Haiku at the top of the page) |
 | OpenAI | `OPENAI_API_KEY`, `OUTBOX_MODEL` |
 | OpenRouter, Ollama, vLLM and other OpenAI-compatible servers | `LLM_BASE_URL`, `OUTBOX_MODEL`, and `LLM_API_KEY` if needed |
+
+List the models offered on the page in `OUTBOX_MODELS`, separated by commas. A model that is not on the list cannot be run.
 
 ## Examples included
 

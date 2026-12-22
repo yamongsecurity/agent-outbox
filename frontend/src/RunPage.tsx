@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
-import { getConfig, getExamples, startRun, type Config, type Example, type Mode } from './api'
+import { getExamples, startRun, type Config, type Example, type Mode } from './api'
 import { Files, MyFiles } from './Files'
 import { useI18n, type Key } from './i18n'
 import { Outbox } from './Outbox'
@@ -11,11 +11,13 @@ const MY_FILES = 'my-files'
 type Runs = Record<Mode, Run>
 const both = (runs: Runs, a: { mode: Mode; action: Action }): Runs => ({ ...runs, [a.mode]: reduce(runs[a.mode], a.action) })
 
-export function RunPage() {
+type Props = { config: Config | null; configError: string | null; model: string; onRunning: (running: boolean) => void }
+
+export function RunPage({ config, configError, model, onRunning }: Props) {
   const { t, lang, has } = useI18n()
-  const [config, setConfig] = useState<Config | null>(null)
   const [examples, setExamples] = useState<Example[]>([])
-  const [loadError, setLoadError] = useState<string | null>(null)
+  const [examplesError, setExamplesError] = useState<string | null>(null)
+  const loadError = configError ?? examplesError
   const [source, setSource] = useState('')
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const [runs, dispatch] = useReducer(both, { agent: idle('agent'), chat: idle('chat') })
@@ -23,10 +25,7 @@ export function RunPage() {
   const abort = useRef<AbortController | null>(null)
   const results = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    getConfig().then(setConfig).catch((e: Error) => setLoadError(e.message))
-    return () => abort.current?.abort()
-  }, [])
+  useEffect(() => () => abort.current?.abort(), [])
   const loadExamples = useCallback(
     () =>
       getExamples(lang)
@@ -34,7 +33,7 @@ export function RunPage() {
           setExamples(rows)
           setSource((s) => s || rows[0].id)
         })
-        .catch((e: Error) => setLoadError(e.message)),
+        .catch((e: Error) => setExamplesError(e.message)),
     [lang],
   )
   useEffect(() => {
@@ -45,6 +44,7 @@ export function RunPage() {
   const draftKey = `${lang}:${source}`
   const task = drafts[draftKey] ?? example?.task ?? ''
   const running = runs.agent.status === 'running' || runs.chat.status === 'running'
+  useEffect(() => onRunning(running), [running, onRunning])
   const errorText = (code: string) => (has(`err.${code}`) ? t(`err.${code}` as Key) : t('err.other'))
 
   const start = async (mode: Mode) => {
@@ -56,7 +56,7 @@ export function RunPage() {
     // Only on the press of a button; the page never scrolls because of what a run does.
     requestAnimationFrame(() => results.current?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }))
     try {
-      await startRun({ source, lang, mode, task }, send, controller.signal)
+      await startRun({ source, lang, mode, task, model }, send, controller.signal)
       send({ type: 'fail', message: 'unreachable_page' }) // no effect once `done` has arrived
     } catch (e) {
       send(controller.signal.aborted ? { type: 'stop' } : { type: 'fail', message: (e as Error).message })
@@ -147,9 +147,9 @@ export function RunPage() {
               <p id="chat-hint" className="mt-3 text-xs text-ink-3">
                 {t('setup.chat.hint')}
               </p>
-              {config?.model ? (
+              {config && model ? (
                 <p className="mt-1 font-mono text-2xs text-ink-3" translate="no">
-                  {t('setup.model', { model: config.model, destination: config.destination })}
+                  {t('setup.model', { model, destination: config.destination })}
                 </p>
               ) : null}
             </div>
@@ -161,7 +161,7 @@ export function RunPage() {
           </div>
         </form>
 
-        <div ref={results} className="scroll-mt-20">
+        <div ref={results} className="scroll-mt-28 sm:scroll-mt-20">
           {started.length ? (
             <>
               {started.length === 2 ? (

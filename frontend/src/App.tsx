@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import { getConfig, type Config } from './api'
 import { YamongLogo } from './brand'
 import { GuidePage } from './GuidePage'
 import { useI18n } from './i18n'
+import { ModelPicker } from './ModelPicker'
 import { RunPage } from './RunPage'
 
 const REPO = 'https://github.com/yamongsecurity/agent-outbox'
@@ -16,6 +18,16 @@ export default function App() {
   const { t, lang, setLang } = useI18n()
   const [route, setRoute] = useState<Route>(readRoute)
   const main = useRef<HTMLElement>(null)
+  const [config, setConfig] = useState<Config | null>(null)
+  const [configError, setConfigError] = useState<string | null>(null)
+  const [picked, setPicked] = useState(() => localStorage.getItem('outbox.model') ?? '')
+  const [running, setRunning] = useState(false)
+  // A model remembered from last time may no longer be on offer.
+  const model = config?.models.includes(picked) ? picked : (config?.model ?? '')
+
+  useEffect(() => {
+    getConfig().then(setConfig).catch((e: Error) => setConfigError(e.message))
+  }, [])
 
   useEffect(() => {
     const onHash = () => {
@@ -36,7 +48,7 @@ export default function App() {
         {t('nav.skip')}
       </button>
       <header className="sticky top-0 z-10 border-b border-rule-soft bg-sheet">
-        <div className="mx-auto flex h-16 max-w-[1320px] items-center gap-x-3 px-4 sm:gap-x-7 md:px-8">
+        <div className="mx-auto flex min-h-16 max-w-[1320px] flex-wrap items-center gap-x-3 px-4 pt-3 sm:flex-nowrap sm:gap-x-7 sm:pt-0 md:px-8">
           <a href="#/run" className="flex items-center gap-3 rounded-sm" translate="no" aria-label="Agent Outbox by Yamong">
             <YamongLogo className="hidden h-[30px] w-auto shrink-0 text-ink sm:block" />
             <span aria-hidden className="hidden h-4 w-px bg-rule-strong sm:block" />
@@ -54,11 +66,22 @@ export default function App() {
               </a>
             ))}
           </nav>
+          {config && model ? (
+            <ModelPicker
+              config={config}
+              model={model}
+              disabled={running}
+              onPick={(m) => {
+                localStorage.setItem('outbox.model', m)
+                setPicked(m)
+              }}
+            />
+          ) : null}
           <button
             type="button"
             lang={lang === 'ko' ? 'en' : 'ko'}
             onClick={() => setLang(lang === 'ko' ? 'en' : 'ko')}
-            className="press ml-auto h-8 rounded-md px-2.5 text-xs font-medium text-ink-2 hover:bg-well hover:text-ink"
+            className="press ml-auto h-8 shrink-0 rounded-md px-2.5 sm:ml-0 text-xs font-medium text-ink-2 hover:bg-well hover:text-ink"
             aria-label={lang === 'ko' ? 'English' : '한국어'}
           >
             {lang === 'ko' ? 'EN' : '한'}
@@ -69,7 +92,7 @@ export default function App() {
       <main ref={main} tabIndex={-1} className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-8 outline-none md:px-8 md:py-12">
         {/* A run keeps going while the other page is open. */}
         <div hidden={route !== 'run'}>
-          <RunPage />
+          <RunPage config={config} configError={configError} model={model} onRunning={setRunning} />
         </div>
         {route === 'guide' ? <GuidePage /> : null}
       </main>
