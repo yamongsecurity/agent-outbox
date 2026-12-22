@@ -16,6 +16,11 @@ export function Outbox({ run, destination }: { run: Run; destination: string }) 
           <span className="num text-lg font-bold">{t('box.count', { n: l?.requests ?? 0 })}</span>
         </div>
         <p className="truncate text-2xs text-ink-2">{t('box.to', { destination })}</p>
+        {run.model ? (
+          <p className="truncate font-mono text-2xs text-ink-2" translate="no">
+            {run.model}
+          </p>
+        ) : null}
         <dl className="mt-4 space-y-2">
           <Row label={t('box.typed')} value={t('send.chars', { n: l?.typed_chars ?? 0 })} />
           <Row label={t('box.total')} value={t('send.chars', { n: l?.total_chars ?? 0 })} strong />

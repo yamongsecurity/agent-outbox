@@ -20,12 +20,15 @@ services:
       - path: .env
         required: false
     volumes:
-      - ./my-files:/app/my-files:ro # your own files; the agent works on copies
+      - ./my-files:/app/my-files # your own files, also filled by uploads; the agent works on copies
     networks: [inside, outside]
     depends_on: [agent]
     read_only: true
     tmpfs: [/tmp]
+    # Starts as root only to become the owner of my-files, so that uploads belong to you (see outbox/app.py).
+    user: "0:0"
     cap_drop: [ALL]
+    cap_add: [SETUID, SETGID]
     security_opt: ["no-new-privileges:true"]
 
   agent:

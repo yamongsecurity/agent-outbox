@@ -5,7 +5,7 @@ import { useI18n, type Key } from './i18n'
 import { LaneHeading, LaneItem, Lanes } from './Lanes'
 import { laneRows, type Arrow, type Lane } from './lanes'
 import { command, subject, tidy, toolFailed, type Run, type Step } from './run'
-import { Chevron, Exact, Marked } from './ui'
+import { Chevron, Exact, Marked, Prose, unmark } from './ui'
 
 const laneOf = (s: Step): Lane => (s.kind === 'reply' ? 'external' : 'local')
 
@@ -155,7 +155,7 @@ function ReplyCard({ step, place, values, over }: { step: Extract<Step, { kind: 
   const what = step.calls.length ? describe(step.calls[0]) + (step.calls.length > 1 ? ` ${t('tool.more', { n: step.calls.length - 1 })}` : '') : ''
   const title = step.error ? t('reply.failed') : what ? t('reply.calls', { what }) : step.done ? t('reply.answer') : t('reply.waiting')
   return (
-    <Card lane="external" place={place} live={live} title={title} summary={step.text && !step.error ? clip(step.text) : undefined} startOpen={step.n === 1 && !step.calls.length && !live}>
+    <Card lane="external" place={place} live={live} title={title} summary={step.text && !step.error ? clip(unmark(step.text)) : undefined} startOpen={step.n === 1 && !step.calls.length && !live}>
       {step.error ? <Exact>{step.error}</Exact> : null}
       {step.text ? (
         <Exact className="!bg-well">
@@ -222,9 +222,9 @@ function FinalCard({ run, values }: { run: Run; values: string[] }) {
   return (
     <section className="sheet px-4 py-4 shadow-[0_0_0_2px_var(--color-swap)]">
       <h3 className="text-sm font-semibold">{t('final.title')}</h3>
-      <p className="mt-2 text-sm leading-6 break-words whitespace-pre-wrap">
-        <Marked text={tidy(run.answer)} values={values} />
-      </p>
+      <div className="mt-2">
+        <Prose text={tidy(run.answer)} values={values} />
+      </div>
       {run.changes.length ? (
         <div className="mt-4 border-t border-rule-soft pt-3">
           <p className="text-xs font-semibold">{t('final.changes')}</p>

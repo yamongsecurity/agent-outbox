@@ -133,3 +133,76 @@ async def test_links_out_of_my_files_are_not_followed(tmp_path):
     async with w.browser() as c:
         rows = (await c.get("/api/examples")).json()
     assert [f["path"] for f in rows[-1]["files"]] == ["ok.txt"]
+
+
+async def test_files_can_be_uploaded_replaced_and_deleted(tmp_path):
+    w = World(tmp_path)
+    async with w.browser() as c:
+        assert (await c.put("/api/files/%ED%95%9C%EA%B8%80%20%EB%A9%94%EB%AA%A8.txt", content="하나".encode())).status_code == 204
+        assert (tmp_path / "한글 메모.txt").read_text("utf-8") == "하나"
+        r = await c.put("/api/files/한글 메모.txt", content=b"two")
+        assert (r.status_code, r.json()["detail"]) == (409, "exists") and (tmp_path / "한글 메모.txt").read_text("utf-8") == "하나"
+        assert (await c.put("/api/files/한글 메모.txt?replace=true", content=b"two")).status_code == 204
+        assert (tmp_path / "한글 메모.txt").read_bytes() == b"two"
+        mine = (await c.get("/api/examples")).json()[-1]
+        assert {f["path"] for f in mine["files"]} == {"note.md", "한글 메모.txt"}
+        assert (await c.delete("/api/files/한글 메모.txt")).status_code == 204
+        assert (await c.delete("/api/files/한글 메모.txt")).status_code == 404
+    assert [p.name for p in tmp_path.iterdir()] == ["note.md"]
+
+
+@pytest.mark.parametrize("name", ["%2E%2E%2Fout.txt", "sub%2Fa.txt", "a%5Cb.txt", "%2E%2E", "a%00b", "a%0Ab", ".gitkeep", "x" * 201])
+async def test_uploads_stay_in_the_folder(tmp_path, name):
+    folder = tmp_path / "mine"
+    folder.mkdir()
+    w = World(tmp_path, my_files_dir=folder)
+    async with w.browser() as c:
+        assert (await c.put(f"/api/files/{name}", content=b"x")).status_code in (400, 404, 405)
+    assert not list(folder.iterdir()) and [p.name for p in tmp_path.iterdir() if p.is_file()] == ["note.md"]
+
+
+async def test_uploads_never_write_or_delete_through_a_link(tmp_path):
+    folder, outside = tmp_path / "mine", tmp_path / "outside.txt"
+    folder.mkdir()
+    outside.write_text("mine")
+    (folder / "link.txt").symlink_to(outside)
+    w = World(tmp_path, my_files_dir=folder)
+    async with w.browser() as c:
+        assert (await c.put("/api/files/link.txt?replace=true", content=b"x")).status_code == 400
+        assert (await c.delete("/api/files/link.txt")).status_code == 404
+    assert outside.read_text() == "mine"
+
+
+async def test_upload_limits(tmp_path):
+    from outbox.library import MAX_FILE_BYTES, MAX_FILES
+    w = World(tmp_path)
+    async with w.browser() as c:
+        assert (await c.put("/api/files/big.txt", content=b"x" * (MAX_FILE_BYTES + 1))).status_code == 413
+        for i in range(MAX_FILES - 1):
+            (tmp_path / f"{i}.txt").write_text("x")
+        assert (await c.put("/api/files/one-more.txt", content=b"x")).json()["detail"] == "too_many"
+    async with w.browser(host="evil.example") as c:
+        assert (await c.put("/api/files/a.txt", content=b"x")).status_code == 403
+
+
+async def test_only_the_offered_models_can_be_used(tmp_path):
+    w = World(tmp_path, choices=("a", "b"))
+    async with w.browser() as c:
+        assert (await c.get("/api/config")).json()["models"] == ["m", "a", "b"]
+        ask = {"source": "my-files", "task": "x", "mode": "chat"}
+        await c.post("/api/run", json=ask)
+        await c.post("/api/run", json={**ask, "model": "b"})
+        assert (await c.post("/api/run", json={**ask, "model": "other"})).json()["detail"] == "unknown_model"
+        await c.post("/api/run", json={**ask, "mode": "agent", "model": "a"})
+    assert [json.loads(r.content)["model"] for r in w.seen] == ["m", "b"] and w.job["model"] == "a"
+
+
+async def test_the_default_model_comes_from_the_list(monkeypatch):
+    for name in ("OUTBOX_MODEL", "OUTBOX_MODELS", "OUTBOX_PROVIDER", "LLM_BASE_URL", "OPENAI_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    s = config.load()
+    assert s.model == "claude-sonnet-5-6" and s.model in s.models
+    monkeypatch.setenv("OUTBOX_MODELS", "x, y")
+    assert (config.load().model, config.load().models) == ("x", ("x", "y"))
+    monkeypatch.setenv("OUTBOX_MODEL", "z")
+    assert config.load().models == ("z", "x", "y")

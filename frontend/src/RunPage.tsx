@@ -1,20 +1,23 @@
-import { useEffect, useReducer, useRef, useState } from 'react'
-import { getConfig, getExamples, startRun, type Config, type Example, type FileInfo, type Mode } from './api'
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
+import { getExamples, startRun, type Config, type Example, type Mode } from './api'
+import { Files, MyFiles } from './Files'
 import { useI18n, type Key } from './i18n'
 import { Outbox } from './Outbox'
 import { idle, reduce, type Action, type Run } from './run'
 import { Timeline } from './Timeline'
-import { Button, Chevron, Exact, Notice, PageTitle } from './ui'
+import { Button, Notice, PageTitle } from './ui'
 
 const MY_FILES = 'my-files'
 type Runs = Record<Mode, Run>
 const both = (runs: Runs, a: { mode: Mode; action: Action }): Runs => ({ ...runs, [a.mode]: reduce(runs[a.mode], a.action) })
 
-export function RunPage() {
+type Props = { config: Config | null; configError: string | null; model: string; onRunning: (running: boolean) => void }
+
+export function RunPage({ config, configError, model, onRunning }: Props) {
   const { t, lang, has } = useI18n()
-  const [config, setConfig] = useState<Config | null>(null)
   const [examples, setExamples] = useState<Example[]>([])
-  const [loadError, setLoadError] = useState<string | null>(null)
+  const [examplesError, setExamplesError] = useState<string | null>(null)
+  const loadError = configError ?? examplesError
   const [source, setSource] = useState('')
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const [runs, dispatch] = useReducer(both, { agent: idle('agent'), chat: idle('chat') })
@@ -22,23 +25,26 @@ export function RunPage() {
   const abort = useRef<AbortController | null>(null)
   const results = useRef<HTMLDivElement>(null)
 
+  useEffect(() => () => abort.current?.abort(), [])
+  const loadExamples = useCallback(
+    () =>
+      getExamples(lang)
+        .then((rows) => {
+          setExamples(rows)
+          setSource((s) => s || rows[0].id)
+        })
+        .catch((e: Error) => setExamplesError(e.message)),
+    [lang],
+  )
   useEffect(() => {
-    getConfig().then(setConfig).catch((e: Error) => setLoadError(e.message))
-    return () => abort.current?.abort()
-  }, [])
-  useEffect(() => {
-    getExamples(lang)
-      .then((rows) => {
-        setExamples(rows)
-        setSource((s) => s || rows[0].id)
-      })
-      .catch((e: Error) => setLoadError(e.message))
-  }, [lang])
+    void loadExamples()
+  }, [loadExamples])
 
   const example = examples.find((e) => e.id === source)
   const draftKey = `${lang}:${source}`
   const task = drafts[draftKey] ?? example?.task ?? ''
   const running = runs.agent.status === 'running' || runs.chat.status === 'running'
+  useEffect(() => onRunning(running), [running, onRunning])
   const errorText = (code: string) => (has(`err.${code}`) ? t(`err.${code}` as Key) : t('err.other'))
 
   const start = async (mode: Mode) => {
@@ -50,7 +56,7 @@ export function RunPage() {
     // Only on the press of a button; the page never scrolls because of what a run does.
     requestAnimationFrame(() => results.current?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }))
     try {
-      await startRun({ source, lang, mode, task }, send, controller.signal)
+      await startRun({ source, lang, mode, task, model }, send, controller.signal)
       send({ type: 'fail', message: 'unreachable_page' }) // no effect once `done` has arrived
     } catch (e) {
       send(controller.signal.aborted ? { type: 'stop' } : { type: 'fail', message: (e as Error).message })
@@ -86,14 +92,19 @@ export function RunPage() {
             <p aria-hidden className="mb-3 text-sm font-semibold">
               {t('setup.pick')}
             </p>
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {examples.map((e) => (
                 <label
                   key={e.id}
-                  className="press flex cursor-pointer items-center rounded-md px-4 py-3 text-sm font-medium text-ink-2 shadow-[inset_0_0_0_1px_var(--color-rule)] hover:text-ink hover:shadow-[inset_0_0_0_1px_var(--color-rule-strong)] has-checked:bg-swap-wash has-checked:text-swap-strong has-checked:shadow-[inset_0_0_0_2px_var(--color-swap)] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-swap has-disabled:cursor-not-allowed"
+                  className={`press flex cursor-pointer flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-md px-4 py-3 text-sm font-medium ${
+                    e.id === MY_FILES
+                      ? 'border border-dashed border-swap bg-swap-wash/45 text-swap-strong hover:bg-swap-wash has-checked:border-transparent'
+                      : 'text-ink-2 shadow-[inset_0_0_0_1px_var(--color-rule)] hover:text-ink hover:shadow-[inset_0_0_0_1px_var(--color-rule-strong)]'
+                  } has-checked:bg-swap-wash has-checked:text-swap-strong has-checked:shadow-[inset_0_0_0_2px_var(--color-swap)] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-swap has-disabled:cursor-not-allowed`}
                 >
                   <input type="radio" name="source" className="sr-only" checked={source === e.id} onChange={() => setSource(e.id)} />
                   {e.title ?? t('setup.mine')}
+                  {e.id === MY_FILES ? <span className="rounded-full bg-swap px-2 py-0.5 text-2xs font-semibold text-sheet">{t('setup.mine.tag')}</span> : null}
                 </label>
               ))}
             </div>
@@ -136,17 +147,21 @@ export function RunPage() {
               <p id="chat-hint" className="mt-3 text-xs text-ink-3">
                 {t('setup.chat.hint')}
               </p>
-              {config?.model ? (
+              {config && model ? (
                 <p className="mt-1 font-mono text-2xs text-ink-3" translate="no">
-                  {t('setup.model', { model: config.model, destination: config.destination })}
+                  {t('setup.model', { model, destination: config.destination })}
                 </p>
               ) : null}
             </div>
-            {example ? <Files key={`${lang}:${example.id}`} example={example} /> : null}
+            {example?.id === MY_FILES ? (
+              <MyFiles example={example} disabled={running} onChange={loadExamples} />
+            ) : example ? (
+              <Files key={`${lang}:${example.id}`} example={example} />
+            ) : null}
           </div>
         </form>
 
-        <div ref={results} className="scroll-mt-20">
+        <div ref={results} className="scroll-mt-28 sm:scroll-mt-20">
           {started.length ? (
             <>
               {started.length === 2 ? (
@@ -184,43 +199,5 @@ export function RunPage() {
         </div>
       </div>
     </>
-  )
-}
-
-function Files({ example }: { example: Example }) {
-  const { t } = useI18n()
-  const mine = example.id === MY_FILES
-  return (
-    <div className="min-w-0">
-      <p className="mb-2 text-sm font-semibold">{t('setup.files')}</p>
-      {example.files.length ? (
-        <ul className="divide-y divide-rule-soft rounded-md shadow-[inset_0_0_0_1px_var(--color-rule)]">
-          {example.files.map((f) => (
-            <FileRow key={f.path} file={f} />
-          ))}
-        </ul>
-      ) : (
-        <p className="text-sm text-ink-2">{t('setup.mine.empty')}</p>
-      )}
-      {example.skipped?.length ? <p className="mt-2 text-xs text-caution">{t('setup.mine.skipped', { files: example.skipped.join(', ') })}</p> : null}
-      <p className="mt-3 text-sm text-ink-2">{mine ? t('setup.mine.look') : example.look}</p>
-    </div>
-  )
-}
-
-function FileRow({ file }: { file: FileInfo }) {
-  const { t } = useI18n()
-  const [open, setOpen] = useState(false)
-  return (
-    <li>
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-well/60">
-        <span className="min-w-0 flex-1 truncate font-mono text-xs" translate="no">
-          {file.path}
-        </span>
-        <span className="num shrink-0 text-2xs text-ink-3">{t('send.chars', { n: file.chars })}</span>
-        <Chevron open={open} />
-      </button>
-      {open ? <Exact className="mx-2 mb-2 !max-h-56">{file.text ?? t('setup.binary')}</Exact> : null}
-    </li>
   )
 }

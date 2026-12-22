@@ -39,6 +39,49 @@ export function Marked({ text, values }: { text: string; values: string[] }) {
   return <>{text.split(re).map((part, i) => (i % 2 ? <mark key={i} className="mark-src">{part}</mark> : part))}</>
 }
 
+/** An answer as people read it. Models write Markdown; this covers the headings, bold text and tables they use most. */
+export function Prose({ text, values }: { text: string; values: string[] }) {
+  const inline = (line: string) =>
+    line.split(/\*\*(.+?)\*\*/g).map((part, i) => {
+      const words = <Marked key={i} text={part.replace(/`([^`]+)`/g, '$1')} values={values} />
+      return i % 2 ? <strong key={i} className="font-semibold">{words}</strong> : words
+    })
+  const blocks: (string | string[])[] = []
+  for (const line of text.split('\n')) {
+    const last = blocks[blocks.length - 1]
+    if (!/^\s*\|.*\|\s*$/.test(line)) blocks.push(line)
+    else if (Array.isArray(last)) last.push(line)
+    else blocks.push([line])
+  }
+  return (
+    <div className="text-sm leading-6 break-words">
+      {blocks.map((block, i) => {
+        if (Array.isArray(block)) {
+          const rows = block.filter((row) => !/^[\s|:-]+$/.test(row)).map((row) => row.trim().slice(1, -1).split('|'))
+          return (
+            <div key={i} className="my-1 overflow-x-auto">
+              <table className="text-xs">
+                <tbody>
+                  {rows.map((cells, r) => (
+                    <tr key={r} className={`border-b border-rule-soft ${r ? '' : 'font-semibold'}`}>
+                      {cells.map((cell, c) => <td key={c} className="py-1.5 pr-4 align-top">{inline(cell.trim())}</td>)}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )
+        }
+        const heading = /^#{1,6}\s+(.*)$/.exec(block)
+        if (heading) return <p key={i} className="mt-2 font-semibold first:mt-0">{inline(heading[1])}</p>
+        return <p key={i} className="min-h-3 whitespace-pre-wrap">{inline(block.replace(/^>\s?/, ''))}</p>
+      })}
+    </div>
+  )
+}
+/** The same marks taken out, for a one-line preview. */
+export const unmark = (s: string) => s.replace(/^\s*(?:#{1,6}|>)\s+/gm, '').replace(/\*\*|`/g, '')
+
 export function Chevron({ open }: { open: boolean }) {
   return (
     <svg aria-hidden viewBox="0 0 12 12" className={`size-3 shrink-0 text-ink-3 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}>

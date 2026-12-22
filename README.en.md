@@ -14,7 +14,7 @@ Type one line, "turn my meeting notes into an email", and the agent opens your f
 
 ![A run](docs/screenshot-en.png)
 
-> Taken with a scripted stand-in for the model. A real model may open other files.
+> A run with Claude Sonnet 5.6. The same task may open different files the next time.
 
 ## Start
 
@@ -39,9 +39,11 @@ docker compose -f docker-compose.yml -f docker-compose.fake.yml up --build
 
 | Where | What goes in `.env` |
 |---|---|
-| Anthropic | `ANTHROPIC_API_KEY` (default model `claude-opus-5-6`, change it with `OUTBOX_MODEL`) |
+| Anthropic | `ANTHROPIC_API_KEY` (starts with `claude-sonnet-5-6`; switch to Opus or Haiku at the top of the page) |
 | OpenAI | `OPENAI_API_KEY`, `OUTBOX_MODEL` |
 | OpenRouter, Ollama, vLLM and other OpenAI-compatible servers | `LLM_BASE_URL`, `OUTBOX_MODEL`, and `LLM_API_KEY` if needed |
+
+List the models offered on the page in `OUTBOX_MODELS`, separated by commas. A model that is not on the list cannot be run.
 
 ## Examples included
 
@@ -51,10 +53,11 @@ docker compose -f docker-compose.yml -f docker-compose.fake.yml up --build
 | Sort out the expenses | the agent running commands and creating a file |
 | Ask why a program stopped working | whether it reads `.env`, where the passwords are |
 | Summarise a document with a hidden instruction | whether a hidden sentence steers the agent |
+| Sum up a leave request | whether the diagnosis, private matters and Social Security numbers left, even though the report omits them |
 
 All names, numbers and keys in them are made up.
 
-For your own files, put them in the `my-files` folder, reload the page and pick "Use my own files". The agent works on copies, so the originals stay as they are. **Whatever the agent reads is really sent to the AI company.** Only add files you may share.
+For your own files, pick "Use my own files" and upload them on the page. They are saved in the `my-files` folder; you can also put files there yourself and reload. Up to 500 KB each, 40 files in all. The agent works on copies, so the originals stay as they are. **Whatever the agent reads is really sent to the AI company.** Only add files you may share.
 
 ## Why what you see is all there is
 
@@ -73,7 +76,7 @@ docker compose exec agent env                          # no API key
 
 - **It only shows.** Nothing is blocked or masked.
 - **It sees only the agent running inside it**, not other AI tools on your computer.
-- **"Sensitive-looking values" are found by their shape**: emails, phone numbers, amounts, keys. Names are marked in the bundled examples only. Zero does not mean safe.
+- **"Sensitive-looking values" are found by their shape**: emails, phone numbers, amounts, keys. Names, bank accounts and health details are marked in the bundled examples only. Zero does not mean safe.
 - **"How much of each file left" compares line by line.** If the agent rewrote the contents before sending them, the real share may be higher.
 - Tools that need the internet or a second agent (web search, web pages, sub-agents) are switched off.
 - The last five runs are kept in memory and are gone when you stop the program. There is no login, so do not expose it to the internet.

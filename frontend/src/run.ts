@@ -1,6 +1,7 @@
 import type { Call, Change, Ledger, Mode, Part, RunEvent, RunFailure, Usage } from './api'
 
-export type ToolRun = { call: Call; result?: Extract<RunEvent, { type: 'tool' }> }
+type ToolResult = Extract<RunEvent, { type: 'tool' }>
+export type ToolRun = { call: Call; result?: ToolResult }
 export type Step =
   | { kind: 'send'; n: number; bytes: number; parts: Part[] }
   | { kind: 'reply'; n: number; text: string; calls: Call[]; done: boolean; error: string | null; seconds?: number }
@@ -12,6 +13,8 @@ export type Run = {
   id: string
   model: string
   steps: Step[]
+  /** Tool results by call. An agent may run a tool while the model is still talking, so a result can come before its call. */
+  results: Record<string, ToolResult>
   ledger: Ledger | null
   changes: Change[]
   answer: string
@@ -20,7 +23,7 @@ export type Run = {
   failure: RunFailure | null
 }
 export const idle = (mode: Mode): Run => ({
-  status: 'idle', mode, id: '', model: '', steps: [], ledger: null, changes: [], answer: '', usage: null, seconds: null, failure: null,
+  status: 'idle', mode, id: '', model: '', steps: [], results: {}, ledger: null, changes: [], answer: '', usage: null, seconds: null, failure: null,
 })
 
 export type Action = RunEvent | { type: 'begin'; mode: Mode } | { type: 'stop' } | { type: 'fail'; message: string }
@@ -48,11 +51,12 @@ export function reduce(run: Run, e: Action): Run {
       return { ...run, steps: patch('reply', e.n, (s: Extract<Step, { kind: 'reply' }>) => ({ ...s, text: s.text + e.text })) }
     case 'reply': {
       const steps = patch('reply', e.n, (s: Extract<Step, { kind: 'reply' }>) => ({ ...s, text: e.text, calls: e.calls, done: true, error: e.error, seconds: e.seconds }))
-      return { ...run, steps: e.calls.length ? [...steps, { kind: 'tools', n: e.n, runs: e.calls.map((call) => ({ call })) }] : steps }
+      return { ...run, steps: e.calls.length ? [...steps, { kind: 'tools', n: e.n, runs: e.calls.map((call) => ({ call, result: run.results[call.id] })) }] : steps }
     }
     case 'tool':
       return {
         ...run,
+        results: { ...run.results, [e.id]: e },
         steps: run.steps.map((s) => (s.kind === 'tools' ? { ...s, runs: s.runs.map((r) => (r.call.id === e.id ? { ...r, result: e } : r)) } : s)),
       }
     case 'changes':
@@ -75,7 +79,7 @@ export function subject(input: unknown): string {
   if (typeof input !== 'object' || input === null) return ''
   const i = input as Record<string, unknown>
   const value = i.filePath ?? i.description ?? i.command ?? i.pattern ?? i.path
-  return typeof value === 'string' ? tidy(value) : ''
+  return typeof value === 'string' ? tidy(value).replace(/^\.?$/, '*') : ''
 }
 /** The agent works on copies in a temporary folder; its path means nothing to the reader. */
 export const tidy = (s: string) => s.replace(/\/work\/run-[0-9a-f]+\/files\/?/g, '')
