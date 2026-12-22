@@ -14,7 +14,7 @@
 
 ![실행 화면](docs/screenshot-ko.png)
 
-> 위 그림은 정해진 순서대로 답하는 대역 모델로 찍었습니다. 진짜 모델은 다른 파일을 열 수도 있습니다.
+> Claude Opus 5.6으로 돌린 화면입니다. 같은 일을 다시 맡겨도 여는 파일은 달라질 수 있습니다.
 
 ## 시작하기
 
@@ -29,7 +29,7 @@ docker compose up --build
 
 브라우저에서 http://localhost:8484 를 엽니다. 모델 사용료는 API 키의 계정으로 청구됩니다.
 
-키 없이 화면만 먼저 보고 싶다면 대역 모델로 실행하세요.
+키 없이 화면만 먼저 보고 싶다면, 정해진 순서대로 답하는 대역 모델로 실행하세요.
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.fake.yml up --build

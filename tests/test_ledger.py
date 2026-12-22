@@ -17,6 +17,7 @@ def values(text):
     ("메일은 a.b@corp.example.", ["a.b@corp.example"]),
     ("900101-1234567 그리고 901301-1234567", ["900101-1234567"]),
     ("DB_PASSWORD=hunter2-long", ["hunter2-long"]),
+    ("DB_PASSWORD=<redacted> API_KEY=******** TOKEN=${CI_TOKEN}", []),
     ("key: AKIAIOSFODNN7EXAMPLE", ["AKIAIOSFODNN7EXAMPLE"]),
     ("2026-12-21 09:00:02 port 5433", []),
 ])

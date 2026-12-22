@@ -14,7 +14,7 @@ Type one line, "turn my meeting notes into an email", and the agent opens your f
 
 ![A run](docs/screenshot-en.png)
 
-> Taken with a scripted stand-in for the model. A real model may open other files.
+> A run with Claude Opus 5.6. The same task may open different files the next time.
 
 ## Start
 

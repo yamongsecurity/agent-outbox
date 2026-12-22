@@ -25,6 +25,9 @@ PATTERNS: list[tuple[str, re.Pattern[str]]] = [
 ]
 MIN_LINE = 6  # shorter lines ("---", "}") turn up everywhere and prove nothing
 
+# A value somebody already covered up: <redacted>, [MASKED], ****, ${DB_PASSWORD}
+PLACEHOLDER = re.compile(r"[<\[({].*|\$\{?\w+\}?|[*xX•.]+|(?i:redacted|masked|hidden)")
+
 
 def find_values(text: str, watch: list[dict[str, str]] = ()) -> list[tuple[str, str]]:
     """(type, value) for everything recognisable in `text`, without overlaps, in order of appearance."""
@@ -39,7 +42,9 @@ def find_values(text: str, watch: list[dict[str, str]] = ()) -> list[tuple[str, 
             add(m.start(), m.end(), w["type"])
     for kind, pattern in PATTERNS:
         for m in pattern.finditer(text):
-            add(*(m.span(1) if m.re.groups and m.group(1) else m.span()), kind)
+            start, end = m.span(1) if m.re.groups and m.group(1) else m.span()
+            if kind != "secret" or not PLACEHOLDER.fullmatch(text[start:end]):
+                add(start, end, kind)
     seen: dict[str, str] = {}
     for _, _, kind, value in sorted(hits):
         seen.setdefault(value.strip(), kind)
