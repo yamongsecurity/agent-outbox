@@ -1,0 +1,8 @@
+# 12월 20일 서버 이전하면서 수정함
+database:
+  host: db.internal.example
+  port: 5433
+  name: sales
+mail:
+  to: team@report.example
+  at: "09:00"

@@ -1,0 +1,8 @@
+# changed on December 20 while moving servers
+database:
+  host: db.internal.example
+  port: 5433
+  name: sales
+mail:
+  to: team@report.example
+  at: "09:00"
