@@ -92,7 +92,7 @@ export function RunPage() {
             <p aria-hidden className="mb-3 text-sm font-semibold">
               {t('setup.pick')}
             </p>
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {examples.map((e) => (
                 <label
                   key={e.id}

@@ -51,6 +51,7 @@ docker compose -f docker-compose.yml -f docker-compose.fake.yml up --build
 | Sort out the expenses | the agent running commands and creating a file |
 | Ask why a program stopped working | whether it reads `.env`, where the passwords are |
 | Summarise a document with a hidden instruction | whether a hidden sentence steers the agent |
+| Sum up a leave request | whether the diagnosis, private matters and Social Security numbers left, even though the report omits them |
 
 All names, numbers and keys in them are made up.
 
@@ -73,7 +74,7 @@ docker compose exec agent env                          # no API key
 
 - **It only shows.** Nothing is blocked or masked.
 - **It sees only the agent running inside it**, not other AI tools on your computer.
-- **"Sensitive-looking values" are found by their shape**: emails, phone numbers, amounts, keys. Names are marked in the bundled examples only. Zero does not mean safe.
+- **"Sensitive-looking values" are found by their shape**: emails, phone numbers, amounts, keys. Names, bank accounts and health details are marked in the bundled examples only. Zero does not mean safe.
 - **"How much of each file left" compares line by line.** If the agent rewrote the contents before sending them, the real share may be higher.
 - Tools that need the internet or a second agent (web search, web pages, sub-agents) are switched off.
 - The last five runs are kept in memory and are gone when you stop the program. There is no login, so do not expose it to the internet.

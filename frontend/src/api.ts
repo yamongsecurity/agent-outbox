@@ -14,7 +14,7 @@ export type Part = {
   names: string[] | null
 }
 export type Call = { id: string; name: string; input: unknown }
-export type ValueType = 'secret' | 'email' | 'resident' | 'card' | 'phone' | 'money' | 'name'
+export type ValueType = 'secret' | 'email' | 'resident' | 'card' | 'phone' | 'money' | 'name' | 'account' | 'private'
 export type Ledger = {
   typed_chars: number
   total_chars: number
