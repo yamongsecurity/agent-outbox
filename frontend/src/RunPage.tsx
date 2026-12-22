@@ -96,10 +96,15 @@ export function RunPage() {
               {examples.map((e) => (
                 <label
                   key={e.id}
-                  className="press flex cursor-pointer items-center rounded-md px-4 py-3 text-sm font-medium text-ink-2 shadow-[inset_0_0_0_1px_var(--color-rule)] hover:text-ink hover:shadow-[inset_0_0_0_1px_var(--color-rule-strong)] has-checked:bg-swap-wash has-checked:text-swap-strong has-checked:shadow-[inset_0_0_0_2px_var(--color-swap)] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-swap has-disabled:cursor-not-allowed"
+                  className={`press flex cursor-pointer flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-md px-4 py-3 text-sm font-medium ${
+                    e.id === MY_FILES
+                      ? 'border border-dashed border-swap bg-swap-wash/45 text-swap-strong hover:bg-swap-wash has-checked:border-transparent'
+                      : 'text-ink-2 shadow-[inset_0_0_0_1px_var(--color-rule)] hover:text-ink hover:shadow-[inset_0_0_0_1px_var(--color-rule-strong)]'
+                  } has-checked:bg-swap-wash has-checked:text-swap-strong has-checked:shadow-[inset_0_0_0_2px_var(--color-swap)] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-swap has-disabled:cursor-not-allowed`}
                 >
                   <input type="radio" name="source" className="sr-only" checked={source === e.id} onChange={() => setSource(e.id)} />
                   {e.title ?? t('setup.mine')}
+                  {e.id === MY_FILES ? <span className="rounded-full bg-swap px-2 py-0.5 text-2xs font-semibold text-sheet">{t('setup.mine.tag')}</span> : null}
                 </label>
               ))}
             </div>

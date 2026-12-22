@@ -13,6 +13,7 @@ const ko = {
 
   'setup.pick': '맡길 일 고르기',
   'setup.mine': '내 파일로 하기',
+  'setup.mine.tag': '업로드',
   'setup.mine.look': '올린 파일은 이 컴퓨터의 my-files 폴더에 저장됩니다. 에이전트는 복사본으로만 일하므로 원본은 바뀌지 않습니다. 다만 에이전트가 읽은 내용은 실제로 AI 회사에 전송되니, 보내도 되는 파일만 올리세요.',
   'file.add': '파일 올리기',
   'file.busy': '올리는 중',
@@ -193,6 +194,7 @@ const en: Record<Key, string> = {
 
   'setup.pick': 'Pick a job',
   'setup.mine': 'Use my own files',
+  'setup.mine.tag': 'Upload',
   'setup.mine.look': 'Uploaded files are saved in the my-files folder on this computer. The agent works on copies, so the originals stay as they are. Whatever it reads is really sent to the AI company, so only add files you may share.',
   'file.add': 'Upload files',
   'file.busy': 'Uploading',
