@@ -1,0 +1,52 @@
+# Agent Outbox
+#
+#   cp .env.example .env     # put your API key in it
+#   docker compose up --build
+#   open http://localhost:8484
+#
+#   agent  runs opencode. Internal network only: no internet, no way to other services on your computer,
+#          no API key, no folders from your computer.
+#   web    shows the page and is the agent's only way out. Every request passes through it and is recorded.
+name: agent-outbox
+
+services:
+  web:
+    build: { context: ., target: web }
+    image: agent-outbox-web
+    restart: unless-stopped
+    ports:
+      - "${OUTBOX_BIND:-127.0.0.1}:${OUTBOX_PORT:-8484}:8080"
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - ./my-files:/app/my-files:ro # your own files; the agent works on copies
+    networks: [inside, outside]
+    depends_on: [agent]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  agent:
+    build: { context: ., target: agent }
+    image: agent-outbox-agent
+    restart: unless-stopped
+    init: true
+    networks: [inside]
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /work:mode=1777,size=512m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 2g
+    pids_limit: 256
+
+networks:
+  inside:
+    internal: true
+    driver_opts:
+      # `internal` alone still lets the agent reach services on this computer through the bridge address.
+      com.docker.network.bridge.gateway_mode_ipv4: isolated # needs Docker 28 or later
+  outside:

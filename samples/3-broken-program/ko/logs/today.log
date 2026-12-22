@@ -1,0 +1,5 @@
+2026-12-21 09:00:02 INFO  report-bot 2.3.0 start
+2026-12-21 09:00:02 INFO  loading settings.yaml
+2026-12-21 09:00:03 ERROR connect to db.internal.example:5433 failed: connection refused
+2026-12-21 09:00:08 ERROR connect to db.internal.example:5433 failed: connection refused
+2026-12-21 09:00:13 ERROR giving up after 3 attempts

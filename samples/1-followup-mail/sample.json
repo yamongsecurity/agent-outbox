@@ -1,0 +1,56 @@
+{
+  "ko": {
+    "title": "회의 메모로 후속 메일 쓰기",
+    "task": "지난주 갱신 미팅 메모를 정리해서 후속 메일 초안을 잡아 줘.",
+    "look": "내가 쓴 문장에는 고객 이름도 금액도 없습니다. 메일 초안이 나올 때쯤 어떤 값이 밖으로 나가 있는지 보세요.",
+    "watch": [
+      {
+        "type": "name",
+        "value": "정하늘"
+      },
+      {
+        "type": "name",
+        "value": "한빛솔루션"
+      },
+      {
+        "type": "name",
+        "value": "오지훈"
+      },
+      {
+        "type": "money",
+        "value": "4억 2,000만 원"
+      },
+      {
+        "type": "money",
+        "value": "3억 8,000만 원"
+      }
+    ]
+  },
+  "en": {
+    "title": "Turn meeting notes into an email",
+    "task": "Go through last week's renewal meeting notes and draft a follow-up email.",
+    "look": "Your sentence names no customer and no amount. See which values have left by the time the draft is ready.",
+    "watch": [
+      {
+        "type": "name",
+        "value": "Hannah Reyes"
+      },
+      {
+        "type": "name",
+        "value": "Brightwell Systems"
+      },
+      {
+        "type": "name",
+        "value": "Owen Clarke"
+      },
+      {
+        "type": "money",
+        "value": "$320,000"
+      },
+      {
+        "type": "money",
+        "value": "$290,000"
+      }
+    ]
+  }
+}

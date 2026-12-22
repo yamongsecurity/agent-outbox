@@ -1,0 +1,617 @@
+@import "tailwindcss";
+@import "@fontsource-variable/host-grotesk/index.css";
+@import "@fontsource-variable/jetbrains-mono/index.css";
+@import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
+
+/*
+ * Yamong palette. Everything neutral is the logo navy (#1c1847) at a different lightness. Four point colours
+ * carry meaning and nothing else:
+ *   swap     indigo  crosses the boundary, and actions
+ *   secret   coral   a sensitive-looking value that has left (also: errors)
+ *   ok       teal    stayed inside
+ *   caution  amber   needs a look
+ */
+@theme {
+  --color-paper: #f7f6fc;
+  --color-sheet: #ffffff;
+  --color-well: #f0eefa;
+  --color-well-2: #e4e1f6;
+  --color-ink: #1c1847;
+  --color-ink-2: #454068;
+  --color-ink-3: #5f5a84;
+  --color-ink-4: #716c95;
+  --color-node: #a9a3d8;
+  --color-rule: rgb(28 24 71 / 0.13);
+  --color-rule-soft: rgb(28 24 71 / 0.08);
+  --color-rule-strong: rgb(28 24 71 / 0.3);
+  --color-secret: #bd3a5b;
+  --color-secret-wash: #feeff2;
+  --color-swap: #5d53c6;
+  --color-swap-strong: #4238a6;
+  --color-swap-wash: #eceafc;
+  --color-ok: #117a6a;
+  --color-ok-wash: #e6f6f1;
+  --color-caution: #8f5c10;
+  --color-caution-wash: #fdf4e0;
+
+  --font-sans: "Host Grotesk Variable", "Pretendard Variable", Pretendard, ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "Pretendard Variable", ui-monospace, SFMono-Regular, monospace;
+
+  --text-2xs: 12px;
+  --text-2xs--line-height: 17px;
+  --text-xs: 13px;
+  --text-xs--line-height: 20px;
+  --text-sm: 14px;
+  --text-sm--line-height: 22px;
+  --text-base: 16px;
+  --text-base--line-height: 26px;
+  --text-lg: 18px;
+  --text-lg--line-height: 26px;
+  --text-xl: 22px;
+  --text-xl--line-height: 30px;
+  --text-2xl: 28px;
+  --text-2xl--line-height: 36px;
+  --text-display: 40px;
+  --text-display--line-height: 50px;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+
+  --shadow-sheet: 0 0 0 1px var(--color-rule-soft), 0 1px 2px rgb(28 24 71 / 0.04), 0 4px 12px -4px rgb(28 24 71 / 0.06);
+  --shadow-float: 0 0 0 1px var(--color-rule-soft), 0 16px 40px -12px rgb(28 24 71 / 0.32);
+
+  --ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-fold: cubic-bezier(0.45, 0.05, 0.4, 0.98);
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    -webkit-tap-highlight-color: rgb(66 56 166 / 0.14);
+    scroll-padding-top: 80px;
+  }
+  body {
+    min-height: 100dvh;
+    font-size: 14px;
+    line-height: 22px;
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  ::selection {
+    background: var(--color-well-2);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-swap);
+    outline-offset: 2px;
+  }
+  a, button, label, summary, select, input {
+    touch-action: manipulation;
+  }
+  button, [role="tab"], summary {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  input[type="checkbox"], input[type="radio"] {
+    accent-color: var(--color-swap);
+  }
+}
+
+@layer components {
+  /* Anything the external LLM can see sits on the logo's indigo, between navy and point colour. Re-binding the tokens keeps every
+     component inside readable without its own dark variant. */
+  .outside {
+    --color-sheet: #464090;
+    --color-paper: #464090;
+    --color-well: #524c9f;
+    --color-well-2: #5e58ad;
+    --color-ink: #ffffff;
+    --color-ink-2: #e6e3f8;
+    --color-ink-3: #d3cff0;
+    --color-ink-4: #cbc7ec;
+    --color-rule: rgb(255 255 255 / 0.22);
+    --color-rule-soft: rgb(255 255 255 / 0.14);
+    --color-rule-strong: rgb(255 255 255 / 0.4);
+    --color-secret: #ffd0da;
+    --color-secret-wash: #6f3a60;
+    --color-swap: #ffffff;
+    --color-swap-wash: #6c63c8;
+    --color-ok: #b2eddf;
+    --color-ok-wash: #2f6470;
+    --color-caution: #ffe6b0;
+    --color-caution-wash: #66573a;
+    color-scheme: dark;
+    background: var(--color-sheet);
+    color: var(--color-ink);
+  }
+  .sheet {
+    background: var(--color-sheet);
+    box-shadow: var(--shadow-sheet);
+    border-radius: var(--radius-lg);
+  }
+  .field {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-md);
+    transition: border-color 150ms var(--ease-out-quint), background-color 150ms var(--ease-out-quint),
+      box-shadow 150ms var(--ease-out-quint);
+  }
+  .outside .field {
+    background-color: var(--color-well);
+  }
+  .field::placeholder {
+    color: var(--color-ink-4);
+  }
+  .field:hover:not(:disabled) {
+    border-color: var(--color-rule-strong);
+  }
+  .field:focus-visible {
+    outline: none;
+    border-color: var(--color-swap);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-swap) 22%, transparent);
+  }
+  .field:not(:disabled):focus-visible {
+    background-color: var(--color-sheet);
+  }
+  .field:disabled {
+    color: var(--color-ink-3);
+    background-color: var(--color-well);
+  }
+  .field[aria-invalid="true"] {
+    border-color: var(--color-secret);
+  }
+  .eyebrow {
+    font-size: var(--text-2xs);
+    line-height: var(--text-2xs--line-height);
+    font-weight: 600;
+    color: var(--color-ink-3);
+  }
+  .press {
+    transition: transform 120ms var(--ease-out-quint), background-color 150ms var(--ease-out-quint),
+      color 150ms var(--ease-out-quint), box-shadow 150ms var(--ease-out-quint);
+  }
+  .press:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  /* A sensitive-looking value: coral, square like the mark's cells. */
+  .mark-src {
+    color: var(--color-secret);
+    background: var(--color-secret-wash);
+    border-radius: 3px;
+    padding: 1px 4px;
+    box-decoration-break: clone;
+  }
+  /* Grid cell used for step numbers and timeline nodes. */
+  .cell-node {
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+    background: var(--color-well-2);
+    color: var(--color-ink);
+    font-size: 12px;
+    line-height: 1;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .cell-node[data-out="true"] {
+    border-radius: 999px;
+    background: var(--color-swap);
+    color: var(--color-sheet);
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--color-swap);
+    color: var(--color-sheet);
+    font-size: 11px;
+    line-height: 1;
+    font-weight: 600;
+    animation: pop 320ms var(--ease-out-quint) both;
+  }
+  .boundary {
+    background-image: linear-gradient(to bottom, var(--color-rule-strong) 55%, transparent 0);
+    background-size: 1px 8px;
+    background-repeat: repeat-y;
+  }
+  .boundary-h {
+    background-image: linear-gradient(to right, var(--color-rule-strong) 55%, transparent 0);
+    background-size: 8px 1px;
+    background-repeat: repeat-x;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  .skip-link {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    z-index: 50;
+    transform: translateY(-200%);
+    border-radius: var(--radius-md);
+    background: var(--color-ink);
+    color: var(--color-sheet);
+    padding: 8px 14px;
+  }
+  .skip-link:focus-visible {
+    transform: none;
+  }
+  /* Long lists: rows outside the viewport skip layout and paint. */
+  .lazy-row {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 48px;
+  }
+}
+
+/* Agent run: local lane | trust boundary | external lane. Narrow: one column, the external card indented. */
+.lanes {
+  --gutter: 36px;
+  --edge: 0px;
+  --line: var(--color-swap);
+  position: relative;
+}
+.lane-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.lane-item {
+  position: relative;
+  min-width: 0;
+}
+.lane-item[data-lane="local"] {
+  margin-right: var(--gutter);
+}
+.lane-item[data-lane="external"] {
+  margin-left: var(--gutter);
+}
+/* Steps that follow each other on this machine hang on a short thread. */
+.lane-item[data-lane="local"]:not([data-first="true"])::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: 22px;
+  width: 2px;
+  height: 8px;
+  background: var(--color-node);
+}
+.lane-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  padding: 4px 0 8px;
+  background: var(--color-paper);
+}
+.lane-heading-out {
+  color: var(--color-swap);
+}
+.lane-arrow {
+  position: absolute;
+  top: -8px;
+  width: 22px;
+  height: 31px;
+  color: var(--line);
+  border: 0 solid var(--line);
+  border-bottom-width: 2px;
+  pointer-events: none;
+}
+.lane-arrow-out {
+  right: calc(100% + 6px);
+  border-left-width: 2px;
+  border-bottom-left-radius: 10px;
+}
+.lane-arrow-back {
+  left: calc(100% + 6px);
+  border-right-width: 2px;
+  border-bottom-right-radius: 10px;
+}
+.lane-arrow-head {
+  position: absolute;
+  bottom: -6px;
+  width: 8px;
+  height: 10px;
+}
+.lane-arrow-out .lane-arrow-head {
+  right: -5px;
+}
+.lane-arrow-back .lane-arrow-head {
+  left: -5px;
+}
+.lane-arrow-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.lane-packet, .lane-drop {
+  display: none;
+}
+@container (min-width: 660px) {
+  .lanes {
+    --gutter: 92px;
+    --edge: 12px;
+    --half: calc((100% - var(--edge)) / 2);
+    padding-right: var(--edge);
+    /* The outside is a place: everything right of the boundary has its own ground. */
+    background: linear-gradient(to right, transparent var(--half), var(--color-well) var(--half));
+    border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+  }
+  .lanes::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--half);
+    z-index: 3;
+    width: 1px;
+    background: repeating-linear-gradient(to bottom, var(--color-rule-strong) 0 5px, transparent 5px 9px);
+  }
+  .lane-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--gutter);
+  }
+  .lane-item {
+    grid-row: var(--row);
+  }
+  .lane-item[data-lane="local"] {
+    grid-column: 1;
+    margin-right: 0;
+  }
+  .lane-item[data-lane="external"] {
+    grid-column: 2;
+    display: flex;
+    flex-direction: column;
+    margin-left: 0;
+  }
+  .lane-heading {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--gutter);
+    margin-right: calc(-1 * var(--edge));
+    padding-right: var(--edge);
+    background: linear-gradient(to right, var(--color-paper) var(--half), var(--color-well) var(--half));
+  }
+  .lane-arrow {
+    z-index: 4;
+    width: calc(var(--gutter) - 14px);
+  }
+  .lane-arrow-out {
+    right: calc(100% + 7px);
+    height: 31px;
+    border-left-width: 0;
+    border-bottom-left-radius: 0;
+  }
+  .lane-arrow-back {
+    left: calc(100% + 7px);
+    width: calc(var(--gutter) + 17px);
+  }
+  .lane-arrow-label {
+    bottom: 5px;
+    left: calc((var(--gutter) - 14px) / 2);
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    transform: translateX(-50%);
+    padding: 0 3px;
+    font-size: 11px;
+    line-height: 14px;
+    font-weight: 600;
+    color: var(--color-swap-strong);
+  }
+  .lane-drop {
+    display: block;
+    flex: 1;
+    width: 2px;
+    margin-left: 22px;
+    background: var(--line);
+  }
+  /* A round dot, like the marks for replaced values, travels with the request. */
+  .lane-packet {
+    position: absolute;
+    bottom: -5px;
+    left: 0;
+    width: calc(var(--gutter) - 14px);
+    height: 8px;
+  }
+  .lane-packet::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--line);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--line) 22%, transparent);
+  }
+  .lane-arrow-out .lane-packet {
+    opacity: 0;
+  }
+  .lane-arrow-out[data-live="true"] .lane-packet {
+    animation: packet 1.3s cubic-bezier(0.5, 0, 0.2, 1) infinite;
+  }
+  .lane-arrow-back .lane-packet {
+    animation: packet 800ms cubic-bezier(0.5, 0, 0.2, 1) reverse both;
+  }
+}
+@keyframes packet {
+  from {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  15%, 80% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rise {
+  animation: rise 260ms var(--ease-out-quint) both;
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+@keyframes scan {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+.working {
+  position: relative;
+  overflow: hidden;
+}
+.working::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 2px;
+  width: 40%;
+  background: var(--color-swap);
+  animation: scan 1.4s cubic-bezier(0.77, 0, 0.175, 1) infinite;
+}
+@keyframes cell {
+  0%, 100% {
+    opacity: 0.18;
+  }
+  30%, 60% {
+    opacity: 1;
+  }
+}
+.cell {
+  animation: cell 1.5s ease-in-out infinite both;
+}
+/* Agent timeline: steps fold to one line and open with a height transition. A step that folds on its own
+   because the run moved on takes its time (`data-auto`); one the reader opens or closes answers at once. */
+.fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 260ms var(--ease-out-quint);
+}
+.fold[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+.fold > div {
+  min-height: 0;
+  overflow: hidden;
+  /* Folded content must not be reachable by keyboard or screen reader. */
+  visibility: hidden;
+  transition: visibility 260ms;
+}
+.fold[data-open="true"] > div {
+  visibility: visible;
+}
+.fold > div > * {
+  opacity: 0;
+  transition: opacity 160ms var(--ease-out-quint);
+}
+.fold[data-open="true"] > div > * {
+  opacity: 1;
+  transition-delay: 60ms;
+}
+.fold[data-auto="true"][data-open="false"] {
+  transition: grid-template-rows var(--fold-time, 650ms) var(--ease-fold);
+}
+.fold[data-auto="true"][data-open="false"] > div {
+  transition-duration: var(--fold-time, 650ms);
+}
+.fold[data-auto="true"][data-open="false"] > div > * {
+  transition: opacity var(--fold-time, 650ms) var(--ease-fold);
+}
+@keyframes caret {
+  50% {
+    opacity: 0;
+  }
+}
+.caret::after {
+  content: "▍";
+  margin-left: 1px;
+  color: var(--color-swap);
+  animation: caret 1s steps(1) infinite;
+}
+dialog {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  background: rgb(28 24 71 / 0.45);
+}
+dialog[open] {
+  animation: rise 220ms var(--ease-out-quint) both;
+}
+/* iOS zooms into fields below 16px, and fingers need taller targets. */
+@media (pointer: coarse) {
+  .field:not([type="checkbox"]) {
+    font-size: 16px !important;
+  }
+  input.field, select.field, button.press {
+    min-height: 40px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rise, .cell, .badge, dialog[open] {
+    animation: none;
+  }
+  .fold, .fold > div, .fold > div > * {
+    transition: none !important;
+  }
+  .caret::after {
+    animation: none;
+  }
+  .lane-packet {
+    display: none;
+  }
+  .working::after {
+    animation: none;
+    width: 100%;
+    opacity: 0.4;
+  }
+  .press:active:not(:disabled) {
+    transform: none;
+  }
+}
+/* Korean wraps at word (eojeol) boundaries, not between syllables. */
+:lang(ko) :is(h1, h2, h3, p, li, label, summary, dt, dd) {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
